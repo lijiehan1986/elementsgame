@@ -54,9 +54,11 @@ class GodotProjectTests(unittest.TestCase):
             "scenes/main.tscn",
             "scripts/main.gd",
             "scripts/element_database.gd",
+            "scripts/level_catalog.gd",
             "scripts/voxel_world.gd",
             "scripts/player_controller.gd",
             "scripts/game_hud.gd",
+            "tools/validate_playability.gd",
         ]
         for relative_path in required_paths:
             with self.subTest(path=relative_path):
@@ -207,6 +209,77 @@ class GodotProjectTests(unittest.TestCase):
         for token in required_tokens:
             with self.subTest(token=token):
                 self.assertIn(token, hud_source)
+
+    def test_all_level_playability_assets_exist(self):
+        world_source = (ROOT / "scripts" / "voxel_world.gd").read_text(encoding="utf-8")
+        validator_source = (ROOT / "tools" / "validate_playability.gd").read_text(encoding="utf-8")
+        required_world_tokens = [
+            "has_element_block",
+            "count_element_blocks",
+            "get_element_block_position",
+        ]
+        required_validator_tokens = [
+            "extends SceneTree",
+            "LevelCatalogScript",
+            "mine_element_by_symbol",
+            "observation_only",
+        ]
+        for token in required_world_tokens:
+            with self.subTest(token=token):
+                self.assertIn(token, world_source)
+        for token in required_validator_tokens:
+            with self.subTest(token=token):
+                self.assertIn(token, validator_source)
+
+    def test_level_catalog_covers_every_current_level(self):
+        catalog_source = (ROOT / "scripts" / "level_catalog.gd").read_text(encoding="utf-8")
+        hud_source = (ROOT / "scripts" / "game_hud.gd").read_text(encoding="utf-8")
+        required_tokens = [
+            "starter_island",
+            "metal_slope",
+            "salt_lake",
+            "air_highland",
+            "safety_lab",
+            '"target_symbol": "H"',
+            '"target_symbol": "Fe"',
+            '"target_symbol": "Na"',
+            '"observation_only": true',
+            "all_levels",
+        ]
+        for token in required_tokens:
+            with self.subTest(token=token):
+                self.assertIn(token, catalog_source)
+        self.assertIn("LevelCatalogScript", hud_source)
+        self.assertNotIn("var levels := [", hud_source)
+
+    def test_element_labels_are_attached_to_block_faces(self):
+        world_source = (ROOT / "scripts" / "voxel_world.gd").read_text(encoding="utf-8")
+        required_tokens = [
+            "_create_face_label",
+            "FaceLabel3D",
+            "FaceLabelPlate",
+            "BILLBOARD_DISABLED",
+            "scale = Vector3(-1, 1, 1)",
+            "pixel_size",
+        ]
+        for token in required_tokens:
+            with self.subTest(token=token):
+                self.assertIn(token, world_source)
+
+    def test_world_adds_image2_v2_scene_density(self):
+        world_source = (ROOT / "scripts" / "voxel_world.gd").read_text(encoding="utf-8")
+        required_tokens = [
+            "_create_path_tiles",
+            "_create_water_rim",
+            "_create_element_gateway",
+            "_create_lab_console",
+            "adjustment_enabled",
+            "adjustment_saturation",
+            "ElementGuideConsole",
+        ]
+        for token in required_tokens:
+            with self.subTest(token=token):
+                self.assertIn(token, world_source)
 
 
 if __name__ == "__main__":

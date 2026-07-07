@@ -1,6 +1,8 @@
 extends CanvasLayer
 class_name GameHUD
 
+const LevelCatalogScript := preload("res://scripts/level_catalog.gd")
+
 # UI UX Pro Max: Claymorphism + vibrant block-based educational game HUD.
 const COLOR_PRIMARY := Color("#4F46E5")
 const COLOR_PRIMARY_DARK := Color("#312E81")
@@ -247,13 +249,7 @@ func _build_level_select_panel() -> void:
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(hint)
 
-	var levels := [
-		{"name": "新手岛", "spawn": Vector3(-4.0, 2.5, 6.0), "look_at": Vector3(-4.0, 1.45, 2.0), "target_symbol": "H", "hint": "新手岛：先对准 H、O、Fe、Cu，观察右侧证据。"},
-		{"name": "金属矿坡", "spawn": Vector3(3.0, 2.5, 1.4), "look_at": Vector3(3.0, 1.45, -3.0), "target_symbol": "Fe", "hint": "金属矿坡：比较 Fe 和 Cu 的分类与安全提示。"},
-		{"name": "盐湖边", "spawn": Vector3(2.0, 2.5, 7.0), "look_at": Vector3(2.0, 1.45, 4.0), "target_symbol": "Na", "hint": "盐湖边：观察 Na 和 Cl，先看线索再采集。"},
-		{"name": "空气高地", "spawn": Vector3(-4.0, 2.5, 5.0), "look_at": Vector3(-4.0, 1.45, 2.0), "target_symbol": "H", "hint": "空气高地：比较 H、O、C 的位置和用途线索。"},
-		{"name": "安全实验室", "spawn": Vector3(0, 2.5, -6.5), "look_at": Vector3(0, 1.45, -2.0), "target_symbol": "", "hint": "安全实验室：危险元素只做远程观察，不直接采集。"},
-	]
+	var levels := LevelCatalogScript.all_levels()
 	for level in levels:
 		var level_data: Dictionary = level
 		var button := _make_button(level_data["name"], Vector2.ZERO, Vector2(396, MIN_TOUCH_TARGET), Callable(), COLOR_SURFACE)

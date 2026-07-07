@@ -51,3 +51,12 @@ The current playable Godot build has moved from a flat prototype toward the IMAG
 - HUD panels with stronger borders, heavier shadows, reusable header labels, and status-pill components.
 
 Remaining gap to IMAGE2 parity: custom voxel asset packs, character animation, richer procedural terrain, bespoke icons/cards, and higher-detail workshop/map screens.
+
+## Visual Upgrade V2
+
+The current build now treats playability as the gate before visual polish:
+
+- Level data is centralized in `scripts/level_catalog.gd`, and `tools/validate_playability.gd` checks that each current learning level can load and that target elements are mineable.
+- Element labels are no longer floating billboards. They are face-attached panels on the cube front, so the symbol reads as part of the block.
+- Runtime scene density adds path tiles, a salt-lake rim, an element gateway, and a lab console as non-colliding landmarks.
+- The visible smoke test covers starter island, metal slope, salt lake, air highland, and safety lab, plus mining H, Fe, and Na from the running Godot window.
