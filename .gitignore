@@ -1,0 +1,14 @@
+﻿# Godot and local runtime artifacts
+.godot/
+.import/
+export.cfg
+*.tmp
+*.log
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Python caches
+__pycache__/
+.pytest_cache/
