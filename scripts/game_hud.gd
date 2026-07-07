@@ -7,6 +7,8 @@ const COLOR_PRIMARY_DARK := Color("#312E81")
 const COLOR_SURFACE := Color("#F8FAFF")
 const COLOR_SURFACE_SOFT := Color("#EEF2FF")
 const COLOR_BORDER := Color("#C7D2FE")
+const COLOR_PANEL_HEADER := Color("#E0E7FF")
+const COLOR_PANEL_SHADOW := Color(0.05, 0.08, 0.18, 0.24)
 const COLOR_ACCENT := Color("#EA580C")
 const COLOR_REWARD := Color("#FACC15")
 const COLOR_SUCCESS := Color("#16A34A")
@@ -280,21 +282,25 @@ func _make_panel(position: Vector2, size: Vector2, color: Color) -> PanelContain
 	panel.position = position
 	panel.size = size
 	panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	_apply_panel_style(panel, color)
+	root.add_child(panel)
+	return panel
+
+
+func _apply_panel_style(panel: PanelContainer, color: Color) -> void:
 	var style := StyleBoxFlat.new()
 	style.bg_color = color
-	style.border_color = COLOR_BORDER
-	style.set_border_width_all(3)
+	style.border_color = COLOR_PANEL_HEADER if color == COLOR_SURFACE else color.lightened(0.18)
+	style.set_border_width_all(4 if color == COLOR_SURFACE else 3)
 	style.set_corner_radius_all(PANEL_RADIUS)
-	style.shadow_color = Color(0, 0, 0, 0.18)
-	style.shadow_size = 8
-	style.shadow_offset = Vector2(0, 4)
+	style.shadow_color = COLOR_PANEL_SHADOW
+	style.shadow_size = 12
+	style.shadow_offset = Vector2(0, 6)
 	style.content_margin_left = 16
 	style.content_margin_top = 14
 	style.content_margin_right = 16
 	style.content_margin_bottom = 14
 	panel.add_theme_stylebox_override("panel", style)
-	root.add_child(panel)
-	return panel
 
 
 func _make_button(text: String, position: Vector2, size: Vector2, callback: Callable, color: Color) -> Button:
@@ -340,6 +346,44 @@ func _apply_button_style(button: Button, color: Color) -> void:
 	var hover := normal.duplicate()
 	hover.bg_color = color.lightened(0.06)
 	button.add_theme_stylebox_override("hover", hover)
+
+
+func _make_header_label(text: String, font_size: int = 22) -> Label:
+	var label := _make_label(text, font_size, COLOR_PRIMARY_DARK, true)
+	label.custom_minimum_size = Vector2(0, 34)
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	var style := StyleBoxFlat.new()
+	style.bg_color = COLOR_PANEL_HEADER
+	style.border_color = COLOR_BORDER
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(12)
+	style.content_margin_left = 12
+	style.content_margin_right = 12
+	style.content_margin_top = 4
+	style.content_margin_bottom = 4
+	label.add_theme_stylebox_override("normal", style)
+	return label
+
+
+func _make_status_pill(text: String, color: Color) -> Label:
+	var label := _make_label(text, 18, Color.WHITE, true)
+	label.custom_minimum_size = Vector2(112, 36)
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	var style := StyleBoxFlat.new()
+	style.bg_color = color
+	style.border_color = color.lightened(0.22)
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(18)
+	style.shadow_color = COLOR_PANEL_SHADOW
+	style.shadow_size = 5
+	style.shadow_offset = Vector2(0, 2)
+	style.content_margin_left = 12
+	style.content_margin_right = 12
+	style.content_margin_top = 5
+	style.content_margin_bottom = 5
+	label.add_theme_stylebox_override("normal", style)
+	return label
 
 
 func _make_label(text: String, font_size: int, color: Color, bold: bool) -> Label:

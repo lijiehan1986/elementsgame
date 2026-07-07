@@ -27,24 +27,62 @@ func setup(element_database) -> void:
 	database = element_database
 	_create_lighting()
 	_create_ground()
+	_create_water_surface()
 	_create_element_regions()
 	_create_workshop_marker()
+	_create_scenic_props()
 
 
 func _create_lighting() -> void:
 	var sun := DirectionalLight3D.new()
 	sun.name = "Sun"
-	sun.rotation_degrees = Vector3(-48, 32, 0)
-	sun.light_energy = 2.1
+	sun.rotation_degrees = Vector3(-54, 38, 0)
+	sun.light_color = Color("#fff0c2")
+	sun.light_energy = 2.35
+	sun.shadow_enabled = true
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 	add_child(sun)
+
+	var fill_light := OmniLight3D.new()
+	fill_light.name = "ElementFillLight"
+	fill_light.position = Vector3(-3.5, 5.0, 3.5)
+	fill_light.light_color = Color("#8bd3ff")
+	fill_light.light_energy = 0.55
+	fill_light.omni_range = 13.0
+	add_child(fill_light)
 
 	var world_environment := WorldEnvironment.new()
 	var environment := Environment.new()
-	environment.background_mode = Environment.BG_COLOR
-	environment.background_color = Color("#8ed7ff")
-	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	environment.ambient_light_color = Color("#cfefff")
-	environment.ambient_light_energy = 0.65
+	var sky := Sky.new()
+	var sky_material := ProceduralSkyMaterial.new()
+	sky_material.sky_top_color = Color("#2f8df0")
+	sky_material.sky_horizon_color = Color("#c9eeff")
+	sky_material.ground_bottom_color = Color("#274333")
+	sky_material.ground_horizon_color = Color("#60c66f")
+	sky_material.sun_angle_max = 16.0
+	sky_material.sun_curve = 0.12
+	sky.sky_material = sky_material
+
+	environment.background_mode = Environment.BG_SKY
+	environment.sky = sky
+	environment.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	environment.ambient_light_color = Color("#dff7ff")
+	environment.ambient_light_energy = 0.42
+	environment.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+	environment.tonemap_mode = Environment.TONE_MAPPER_ACES
+	environment.tonemap_exposure = 0.88
+	environment.tonemap_white = 1.02
+	environment.glow_enabled = true
+	environment.glow_intensity = 0.42
+	environment.glow_strength = 0.96
+	environment.glow_bloom = 0.24
+	environment.fog_enabled = true
+	environment.fog_light_color = Color("#d7f2ff")
+	environment.fog_density = 0.005
+	environment.fog_sky_affect = 0.12
+	environment.ssao_enabled = true
+	environment.ssao_radius = 1.45
+	environment.ssao_intensity = 1.7
 	world_environment.environment = environment
 	add_child(world_environment)
 
@@ -55,9 +93,18 @@ func _create_ground() -> void:
 			var height := 0
 			if abs(x) > 6 or abs(z) > 6:
 				height = -1
-			_create_block(Vector3i(x, height, z), "", "terrain", Color("#6cc46e"))
+			var color := Color("#4fbf58")
+			if (x + z) % 5 == 0:
+				color = Color("#64d95b")
+			elif (x - z) % 6 == 0:
+				color = Color("#36a955")
+			_create_block(Vector3i(x, height, z), "", "terrain", color)
 	for x in range(-3, 4):
-		_create_block(Vector3i(x, 1, -5), "", "ridge", Color("#a7c957"))
+		_create_block(Vector3i(x, 1, -5), "", "ridge", Color("#9ecb3f"))
+	for x in range(2, 6):
+		_create_block(Vector3i(x, 1, -4), "", "ore_ridge", Color("#687386"))
+	for z in range(3, 6):
+		_create_block(Vector3i(5, 1, z), "", "salt_bank", Color("#e9f0bd"))
 
 
 func _create_element_regions() -> void:
@@ -72,6 +119,8 @@ func _create_element_regions() -> void:
 
 
 func _create_workshop_marker() -> void:
+	_create_block(Vector3i(-1, 1, -2), "", "workshop", Color("#61dafb"))
+	_create_block(Vector3i(1, 1, -2), "", "workshop", Color("#ff7aa8"))
 	_create_block(Vector3i(0, 1, -2), "工坊", "workshop", Color("#f7c948"))
 
 
@@ -94,11 +143,7 @@ func _create_block(grid_position: Vector3i, label: String, block_type: String, c
 	var mesh := BoxMesh.new()
 	mesh.size = Vector3.ONE * BLOCK_SIZE
 	mesh_instance.mesh = mesh
-	var material := StandardMaterial3D.new()
-	material.albedo_color = color
-	material.roughness = 0.82
-	material.metallic = 0.1 if block_type != "element" else 0.35
-	mesh_instance.material_override = material
+	mesh_instance.material_override = _make_material(color, block_type, element)
 	body.add_child(mesh_instance)
 
 	var shape := CollisionShape3D.new()
@@ -108,17 +153,230 @@ func _create_block(grid_position: Vector3i, label: String, block_type: String, c
 	body.add_child(shape)
 
 	if label != "":
+		_create_label_backplate(body)
 		var label_3d := Label3D.new()
 		label_3d.text = label
 		label_3d.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		label_3d.position = Vector3(0, 0.62, 0)
 		label_3d.font_size = 72
 		label_3d.outline_size = 8
+		label_3d.modulate = Color("#f8fbff")
 		body.add_child(label_3d)
+
+	if block_type == "element":
+		_create_element_pedestal(body, color)
+		_create_block_glow(body, color)
+		_create_element_aura(body, color)
 
 	add_child(body)
 	blocks[grid_position] = body
 	return body
+
+
+func _make_material(color: Color, block_type: String, element: Dictionary = {}) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.roughness = 0.78
+	material.metallic = 0.08
+	if block_type == "element":
+		material.roughness = 0.34
+		material.metallic = 0.32
+		material.emission_enabled = true
+		material.emission = color.lightened(0.24)
+		material.emission_energy_multiplier = 0.32
+	elif block_type == "workshop":
+		material.roughness = 0.48
+		material.metallic = 0.18
+		material.emission_enabled = true
+		material.emission = color.lightened(0.12)
+		material.emission_energy_multiplier = 0.22
+	elif block_type == "ore_ridge":
+		material.roughness = 0.64
+		material.metallic = 0.22
+	elif block_type == "salt_bank":
+		material.roughness = 0.36
+	return material
+
+
+func _create_element_pedestal(body: StaticBody3D, color: Color) -> void:
+	var pedestal := MeshInstance3D.new()
+	pedestal.name = "ElementPedestal"
+	var mesh := BoxMesh.new()
+	mesh.size = Vector3(1.18, 0.08, 1.18)
+	pedestal.mesh = mesh
+	pedestal.position = Vector3(0, -0.54, 0)
+	pedestal.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color(color.r, color.g, color.b, 0.46)
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	material.emission_enabled = true
+	material.emission = color.lightened(0.18)
+	material.emission_energy_multiplier = 0.48
+	pedestal.material_override = material
+	body.add_child(pedestal)
+
+
+func _create_label_backplate(body: StaticBody3D) -> void:
+	var backplate := MeshInstance3D.new()
+	backplate.name = "LabelBackplate"
+	var mesh := BoxMesh.new()
+	mesh.size = Vector3(0.82, 0.04, 0.52)
+	backplate.mesh = mesh
+	backplate.position = Vector3(0, 0.515, 0)
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color(0.04, 0.06, 0.13, 0.78)
+	material.roughness = 0.35
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.emission_enabled = true
+	material.emission = Color("#1f2a44")
+	material.emission_energy_multiplier = 0.12
+	backplate.material_override = material
+	body.add_child(backplate)
+
+
+func _create_block_glow(body: StaticBody3D, color: Color) -> void:
+	var glow := MeshInstance3D.new()
+	glow.name = "ElementBlockGlow"
+	var mesh := BoxMesh.new()
+	mesh.size = Vector3.ONE * 1.055
+	glow.mesh = mesh
+	glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color(color.r, color.g, color.b, 0.12)
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.emission_enabled = true
+	material.emission = color.lightened(0.28)
+	material.emission_energy_multiplier = 0.36
+	glow.material_override = material
+	body.add_child(glow)
+
+
+func _create_element_aura(body: StaticBody3D, color: Color) -> void:
+	var aura := MeshInstance3D.new()
+	aura.name = "ElementAura"
+	var mesh := BoxMesh.new()
+	mesh.size = Vector3.ONE * 1.22
+	aura.mesh = mesh
+	aura.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color(color.r, color.g, color.b, 0.045)
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.emission_enabled = true
+	material.emission = color
+	material.emission_energy_multiplier = 0.18
+	aura.material_override = material
+	body.add_child(aura)
+
+
+func _create_collect_particles(position: Vector3, color: Color) -> void:
+	var particles := GPUParticles3D.new()
+	particles.name = "CollectParticles"
+	particles.position = position + Vector3(0, 0.35, 0)
+	particles.amount = 28
+	particles.lifetime = 0.72
+	particles.one_shot = true
+	particles.explosiveness = 0.88
+	particles.randomness = 0.42
+
+	var process_material := ParticleProcessMaterial.new()
+	process_material.direction = Vector3(0, 1, 0)
+	process_material.spread = 72.0
+	process_material.initial_velocity_min = 1.5
+	process_material.initial_velocity_max = 3.2
+	process_material.gravity = Vector3(0, -2.6, 0)
+	process_material.scale_min = 0.045
+	process_material.scale_max = 0.12
+	process_material.color = color.lightened(0.35)
+	particles.process_material = process_material
+
+	var particle_mesh := SphereMesh.new()
+	particle_mesh.radius = 0.045
+	particle_mesh.height = 0.09
+	particles.draw_pass_1 = particle_mesh
+	add_child(particles)
+	particles.emitting = true
+
+	var cleanup := Timer.new()
+	cleanup.one_shot = true
+	cleanup.wait_time = 1.2
+	cleanup.timeout.connect(func():
+		if is_instance_valid(particles):
+			particles.queue_free()
+		cleanup.queue_free()
+	)
+	add_child(cleanup)
+	cleanup.start()
+
+
+func _create_water_surface() -> void:
+	var water := MeshInstance3D.new()
+	water.name = "SaltLakeWater"
+	var mesh := PlaneMesh.new()
+	mesh.size = Vector2(4.4, 3.1)
+	water.mesh = mesh
+	water.position = Vector3(3.0, 0.54, 4.35)
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color(0.08, 0.72, 0.96, 0.62)
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.roughness = 0.18
+	material.metallic = 0.0
+	material.emission_enabled = true
+	material.emission = Color("#20d7ff")
+	material.emission_energy_multiplier = 0.26
+	water.material_override = material
+	add_child(water)
+
+
+func _create_scenic_props() -> void:
+	_create_background_mountains()
+	_create_crystal(Vector3(3.0, 1.75, -4.65), Color("#b8d0ff"))
+	_create_crystal(Vector3(4.25, 1.75, -4.55), Color("#d2a7ff"))
+	_create_crystal(Vector3(5.1, 1.75, -3.15), Color("#a7f3d0"))
+	_create_visual_prop(Vector3(2.2, 1.52, 5.95), Vector3(0.9, 0.35, 0.9), Color("#f8fafc"), "salt_bank")
+	_create_visual_prop(Vector3(3.6, 1.52, 5.95), Vector3(0.9, 0.35, 0.9), Color("#e0f2fe"), "salt_bank")
+	_create_visual_prop(Vector3(-4.9, 1.62, 1.1), Vector3(0.28, 1.15, 0.28), Color("#a78bfa"), "workshop")
+	_create_visual_prop(Vector3(-3.1, 1.62, 1.1), Vector3(0.28, 1.15, 0.28), Color("#5cc8ff"), "workshop")
+	_create_visual_prop(Vector3(-4.0, 2.25, 1.1), Vector3(2.2, 0.22, 0.22), Color("#c4b5fd"), "workshop")
+	_create_visual_prop(Vector3(-6.4, 0.55, 4.9), Vector3(0.7, 1.1, 0.7), Color("#5d8f2f"), "terrain")
+	_create_visual_prop(Vector3(-6.4, 1.35, 4.9), Vector3(1.25, 0.7, 1.25), Color("#1fa35b"), "terrain")
+	_create_visual_prop(Vector3(0.0, 1.88, -3.1), Vector3(0.32, 1.6, 0.32), Color("#fde68a"), "workshop")
+	_create_visual_prop(Vector3(0.0, 2.72, -3.1), Vector3(1.35, 0.22, 1.35), Color("#f97316"), "workshop")
+
+
+func _create_background_mountains() -> void:
+	var left_heights := [2, 3, 4, 3, 2]
+	for i in range(left_heights.size()):
+		for y in range(left_heights[i]):
+			_create_visual_prop(Vector3(-7.4 + i * 0.82, y + 0.52, -6.8 - i * 0.08), Vector3(0.88, 0.96, 0.88), Color("#4f8f46").darkened(0.04 * y), "terrain")
+	var right_heights := [2, 4, 5, 4, 3, 2]
+	for i in range(right_heights.size()):
+		for y in range(right_heights[i]):
+			_create_visual_prop(Vector3(4.2 + i * 0.86, y + 0.52, -7.0 + i * 0.04), Vector3(0.9, 0.98, 0.9), Color("#6b7280").lightened(0.03 * y), "ore_ridge")
+	_create_visual_prop(Vector3(-6.6, 3.15, -6.9), Vector3(1.45, 0.65, 1.45), Color("#2fb05f"), "terrain")
+	_create_visual_prop(Vector3(-5.0, 4.15, -7.2), Vector3(1.35, 0.62, 1.35), Color("#1f9a5a"), "terrain")
+	_create_visual_prop(Vector3(5.9, 5.55, -7.1), Vector3(1.4, 0.56, 1.4), Color("#bfc8d9"), "ore_ridge")
+
+
+func _create_crystal(position: Vector3, color: Color) -> void:
+	_create_visual_prop(position, Vector3(0.42, 1.1, 0.42), color, "workshop")
+	_create_visual_prop(position + Vector3(0.0, 0.62, 0.0), Vector3(0.24, 0.36, 0.24), color.lightened(0.18), "workshop")
+
+
+func _create_visual_prop(position: Vector3, size: Vector3, color: Color, block_type: String) -> MeshInstance3D:
+	var prop := MeshInstance3D.new()
+	prop.name = "ScenicProp"
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	prop.mesh = mesh
+	prop.position = position
+	prop.material_override = _make_material(color, block_type)
+	add_child(prop)
+	return prop
 
 
 func get_focused_element(camera: Camera3D) -> Dictionary:
@@ -143,6 +401,7 @@ func mine_block(camera: Camera3D) -> Dictionary:
 	var element: Dictionary = database.get_element(collider.get_meta("element_symbol"))
 	var grid_position: Vector3i = collider.get_meta("grid_position")
 	blocks.erase(grid_position)
+	_create_collect_particles(collider.global_position, category_colors.get(element.get("category", "nonmetal"), Color.WHITE))
 	collider.queue_free()
 	element_mined.emit(element)
 	return element
@@ -159,6 +418,7 @@ func mine_element_by_symbol(target_symbol: String) -> Dictionary:
 			continue
 		var element: Dictionary = database.get_element(target_symbol)
 		blocks.erase(grid_position)
+		_create_collect_particles(block.global_position, category_colors.get(element.get("category", "nonmetal"), Color.WHITE))
 		block.queue_free()
 		element_mined.emit(element)
 		return element

@@ -40,3 +40,14 @@ The first playable screen uses these layers:
 ## Learning Feedback
 
 The learning loop is observe, collect, compare, explain. Chenchen gives clues and encouragement, but does not directly reveal quiz answers. When an element is mined, the HUD gives positive feedback and the periodic table map highlights that element.
+
+## Visual Upgrade V1
+
+The current playable Godot build has moved from a flat prototype toward the IMAGE2 direction through runtime rendering improvements:
+
+- ACES tone mapping, glow, fog, SSAO, sun shadows, sky material, and a wider first-person camera.
+- Category-colored element materials with emission, readable label backplates, additive glow shells, pedestal highlights, and collection particles.
+- More scene density through a salt-lake water surface, metal crystals, workshop light props, trees, and background voxel mountains.
+- HUD panels with stronger borders, heavier shadows, reusable header labels, and status-pill components.
+
+Remaining gap to IMAGE2 parity: custom voxel asset packs, character animation, richer procedural terrain, bespoke icons/cards, and higher-detail workshop/map screens.

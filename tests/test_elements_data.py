@@ -164,6 +164,50 @@ class GodotProjectTests(unittest.TestCase):
             with self.subTest(token=token):
                 self.assertIn(token, hud_source)
 
+    def test_world_uses_image2_style_rendering_features(self):
+        world_source = (ROOT / "scripts" / "voxel_world.gd").read_text(encoding="utf-8")
+        player_source = (ROOT / "scripts" / "player_controller.gd").read_text(encoding="utf-8")
+        combined = world_source + "\n" + player_source
+        required_tokens = [
+            "TONE_MAPPER_ACES",
+            "glow_enabled",
+            "fog_enabled",
+            "_make_material",
+            "_create_water_surface",
+            "_create_scenic_props",
+            "_create_block_glow",
+            "_create_collect_particles",
+            "camera.fov",
+        ]
+        for token in required_tokens:
+            with self.subTest(token=token):
+                self.assertIn(token, combined)
+
+    def test_element_blocks_have_richer_feedback_materials(self):
+        world_source = (ROOT / "scripts" / "voxel_world.gd").read_text(encoding="utf-8")
+        required_tokens = [
+            "_create_element_aura",
+            "_create_label_backplate",
+            "emission_enabled",
+            "ParticleProcessMaterial",
+        ]
+        for token in required_tokens:
+            with self.subTest(token=token):
+                self.assertIn(token, world_source)
+
+    def test_hud_uses_polished_panel_components(self):
+        hud_source = (ROOT / "scripts" / "game_hud.gd").read_text(encoding="utf-8")
+        required_tokens = [
+            "COLOR_PANEL_HEADER",
+            "COLOR_PANEL_SHADOW",
+            "_make_header_label",
+            "_apply_panel_style",
+            "_make_status_pill",
+        ]
+        for token in required_tokens:
+            with self.subTest(token=token):
+                self.assertIn(token, hud_source)
+
 
 if __name__ == "__main__":
     unittest.main()

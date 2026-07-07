@@ -43,6 +43,7 @@ func _create_camera() -> void:
 	camera.name = "Camera"
 	camera.position = Vector3(0, 0.55, 0)
 	camera.current = true
+	camera.fov = 78.0
 	add_child(camera)
 	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
 
