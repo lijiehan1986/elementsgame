@@ -6,7 +6,7 @@ signal element_mined(element: Dictionary)
 
 const BLOCK_SIZE := 1.0
 
-var database: ElementDatabase
+var database
 var blocks: Dictionary = {}
 
 var category_colors := {
@@ -23,7 +23,7 @@ var category_colors := {
 }
 
 
-func setup(element_database: ElementDatabase) -> void:
+func setup(element_database) -> void:
 	database = element_database
 	_create_lighting()
 	_create_ground()
@@ -76,7 +76,7 @@ func _create_workshop_marker() -> void:
 
 
 func _create_element_block(symbol: String, grid_position: Vector3i) -> void:
-	var element := database.get_element(symbol)
+	var element: Dictionary = database.get_element(symbol)
 	var color: Color = category_colors.get(element.get("category", "nonmetal"), Color.WHITE)
 	_create_block(grid_position, symbol, "element", color, element)
 
@@ -138,15 +138,31 @@ func mine_block(camera: Camera3D) -> Dictionary:
 	var collider = hit.get("collider")
 	if collider == null or not collider.has_meta("grid_position"):
 		return {}
-	var element := {}
-	if collider.has_meta("element_symbol"):
-		element = database.get_element(collider.get_meta("element_symbol"))
+	if not collider.has_meta("element_symbol"):
+		return {}
+	var element: Dictionary = database.get_element(collider.get_meta("element_symbol"))
 	var grid_position: Vector3i = collider.get_meta("grid_position")
 	blocks.erase(grid_position)
 	collider.queue_free()
-	if not element.is_empty():
-		element_mined.emit(element)
+	element_mined.emit(element)
 	return element
+
+
+func mine_element_by_symbol(target_symbol: String) -> Dictionary:
+	if target_symbol == "":
+		return {}
+	for grid_position in blocks.keys():
+		var block = blocks[grid_position]
+		if block == null or not block.has_meta("element_symbol"):
+			continue
+		if block.get_meta("element_symbol") != target_symbol:
+			continue
+		var element: Dictionary = database.get_element(target_symbol)
+		blocks.erase(grid_position)
+		block.queue_free()
+		element_mined.emit(element)
+		return element
+	return {}
 
 
 func place_block(camera: Camera3D, symbol: String) -> void:

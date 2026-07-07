@@ -5,10 +5,10 @@ const VoxelWorldScript := preload("res://scripts/voxel_world.gd")
 const PlayerControllerScript := preload("res://scripts/player_controller.gd")
 const GameHUDScript := preload("res://scripts/game_hud.gd")
 
-var database: ElementDatabase
-var world: VoxelWorld
-var player: PlayerController
-var hud: GameHUD
+var database
+var world
+var player
+var hud
 
 
 func _ready() -> void:

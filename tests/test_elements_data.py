@@ -73,6 +73,97 @@ class GodotProjectTests(unittest.TestCase):
             with self.subTest(keyword=keyword):
                 self.assertIn(keyword, combined)
 
+    def test_main_scene_does_not_depend_on_unregistered_custom_type_annotations(self):
+        scripts = [
+            ROOT / "scripts" / "main.gd",
+            ROOT / "scripts" / "player_controller.gd",
+            ROOT / "scripts" / "game_hud.gd",
+            ROOT / "scripts" / "voxel_world.gd",
+        ]
+        forbidden_annotations = [
+            ": ElementDatabase",
+            ": VoxelWorld",
+            ": PlayerController",
+            ": GameHUD",
+        ]
+        combined = "\n".join(path.read_text(encoding="utf-8") for path in scripts)
+        for annotation in forbidden_annotations:
+            with self.subTest(annotation=annotation):
+                self.assertNotIn(annotation, combined)
+
+    def test_hud_uses_ui_ux_pro_max_design_tokens(self):
+        hud_source = (ROOT / "scripts" / "game_hud.gd").read_text(encoding="utf-8")
+        required_tokens = [
+            "COLOR_PRIMARY",
+            "COLOR_SURFACE",
+            "COLOR_ACCENT",
+            "MIN_TOUCH_TARGET",
+            "_make_panel",
+            "_make_button",
+            "_build_quickbar",
+            "_build_periodic_map_grid",
+            "Claymorphism",
+            "UI UX Pro Max",
+        ]
+        for token in required_tokens:
+            with self.subTest(token=token):
+                self.assertIn(token, hud_source)
+
+    def test_hud_includes_touch_navigation_and_test_controls(self):
+        hud_source = (ROOT / "scripts" / "game_hud.gd").read_text(encoding="utf-8")
+        player_source = (ROOT / "scripts" / "player_controller.gd").read_text(encoding="utf-8")
+        hud_tokens = [
+            "选择关卡",
+            "自动靠近",
+            "_build_touch_controls",
+            "touch_pad_root",
+            "_make_hold_button",
+            "button_down",
+            "button_up",
+        ]
+        player_tokens = [
+            "set_touch_move_vector",
+            "auto_approach_button_pressed",
+            "auto_walk_remaining",
+        ]
+        for token in hud_tokens:
+            with self.subTest(token=token):
+                self.assertIn(token, hud_source)
+        for token in player_tokens:
+            with self.subTest(token=token):
+                self.assertIn(token, player_source)
+
+    def test_player_keeps_hud_clicks_available(self):
+        player_source = (ROOT / "scripts" / "player_controller.gd").read_text(encoding="utf-8")
+        self.assertIn("MOUSE_MODE_VISIBLE", player_source)
+        self.assertNotIn("MOUSE_MODE_CAPTURED", player_source)
+
+    def test_level_select_aims_camera_for_touch_play(self):
+        hud_source = (ROOT / "scripts" / "game_hud.gd").read_text(encoding="utf-8")
+        player_source = (ROOT / "scripts" / "player_controller.gd").read_text(encoding="utf-8")
+        for token in ["look_at", "move_to_region"]:
+            with self.subTest(token=token):
+                self.assertIn(token, hud_source + player_source)
+
+    def test_mining_only_collects_element_blocks(self):
+        world_source = (ROOT / "scripts" / "voxel_world.gd").read_text(encoding="utf-8")
+        self.assertIn('not collider.has_meta("element_symbol")', world_source)
+        self.assertIn("return {}", world_source)
+
+    def test_touch_mining_has_guided_target_fallback(self):
+        hud_source = (ROOT / "scripts" / "game_hud.gd").read_text(encoding="utf-8")
+        player_source = (ROOT / "scripts" / "player_controller.gd").read_text(encoding="utf-8")
+        world_source = (ROOT / "scripts" / "voxel_world.gd").read_text(encoding="utf-8")
+        for token in ["guided_target_symbol", "target_symbol", "mine_element_by_symbol"]:
+            with self.subTest(token=token):
+                self.assertIn(token, hud_source + player_source + world_source)
+
+    def test_hud_includes_center_reticle_for_aiming(self):
+        hud_source = (ROOT / "scripts" / "game_hud.gd").read_text(encoding="utf-8")
+        for token in ["_build_center_reticle", "center_reticle"]:
+            with self.subTest(token=token):
+                self.assertIn(token, hud_source)
+
 
 if __name__ == "__main__":
     unittest.main()
