@@ -4,7 +4,8 @@ class_name VoxelWorld
 signal focused_element_changed(element: Dictionary)
 signal element_mined(element: Dictionary)
 
-const BLOCK_SIZE := 1.0
+	const BLOCK_SIZE := 1.0
+const ELEMENT_SHADER := preload("res://shaders/element_block.gdshader")
 
 var database
 var blocks: Dictionary = {}
@@ -178,45 +179,49 @@ func _create_block(grid_position: Vector3i, label: String, block_type: String, c
 	return body
 
 
-func _make_material(color: Color, block_type: String, element: Dictionary = {}) -> StandardMaterial3D:
-	var material := StandardMaterial3D.new()
-	material.albedo_color = color
-	material.roughness = 0.78
-	material.metallic = 0.08
-	if color.a < 1.0:
-		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	if block_type == "element":
-		material.roughness = 0.34
-		material.metallic = 0.32
-		material.emission_enabled = true
-		material.emission = color.lightened(0.24)
-		material.emission_energy_multiplier = 0.32
-	elif block_type == "workshop":
-		material.roughness = 0.48
-		material.metallic = 0.18
-		material.emission_enabled = true
-		material.emission = color.lightened(0.12)
-		material.emission_energy_multiplier = 0.22
-	elif block_type == "ore_ridge":
-		material.roughness = 0.64
-		material.metallic = 0.22
-	elif block_type == "salt_bank":
-		material.roughness = 0.36
-	elif block_type == "path":
-		material.roughness = 0.5
-		material.metallic = 0.02
-	elif block_type == "water_rim":
-		material.roughness = 0.25
-		material.emission_enabled = true
-		material.emission = color.lightened(0.16)
-		material.emission_energy_multiplier = 0.12
-	elif block_type == "console":
-		material.roughness = 0.32
-		material.metallic = 0.35
-		material.emission_enabled = true
-		material.emission = color.lightened(0.08)
-		material.emission_energy_multiplier = 0.28
-	return material
+	func _make_material(color: Color, block_type: String, element: Dictionary = {}) -> Material:
+		if block_type == "element":
+			var mat := ShaderMaterial.new()
+			mat.shader = ELEMENT_SHADER
+			mat.set_shader_parameter("albedo", color)
+			mat.set_shader_parameter("emission_energy", 1.5)
+			mat.set_shader_parameter("pulse_speed", 1.2)
+			mat.set_shader_parameter("flow_speed", 0.8)
+			return mat
+			
+		var material := StandardMaterial3D.new()
+		material.albedo_color = color
+		material.roughness = 0.78
+		material.metallic = 0.08
+		if color.a < 1.0:
+			material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		
+		if block_type == "workshop":
+			material.roughness = 0.48
+			material.metallic = 0.18
+			material.emission_enabled = true
+			material.emission = color.lightened(0.12)
+			material.emission_energy_multiplier = 0.45
+		elif block_type == "ore_ridge":
+			material.roughness = 0.64
+			material.metallic = 0.22
+		elif block_type == "salt_bank":
+			material.roughness = 0.36
+		elif block_type == "path":
+			material.roughness = 0.5
+			material.metallic = 0.02
+		elif block_type == "water_rim":
+			material.roughness = 0.25
+			material.emission_enabled = true
+			material.emission = color.lightened(0.16)
+			material.emission_energy_multiplier = 0.12
+		elif block_type == "console":
+			material.roughness = 0.32
+			material.metallic = 0.35
+			material.emission_enabled = true
+			material.emission = color.lightened(0.08)
+			material.emission_energy_multiplier = 0.28
+		return material
 
 
 func _create_face_label(body: StaticBody3D, label: String, color: Color) -> void:

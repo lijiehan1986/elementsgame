@@ -19,6 +19,13 @@ func _ready() -> void:
 	world = VoxelWorldScript.new()
 	add_child(world)
 	world.setup(database)
+	
+	# Add a background music placeholder or ambient sound
+	var ambient := AudioStreamPlayer.new()
+	ambient.name = "AmbientSound"
+	add_child(ambient)
+	# ambient.stream = preload("res://audio/ambient_lab.mp3") # Placeholder
+	# ambient.play()
 
 	player = PlayerControllerScript.new()
 	add_child(player)

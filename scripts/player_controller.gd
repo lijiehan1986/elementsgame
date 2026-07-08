@@ -45,7 +45,7 @@ func _create_camera() -> void:
 	camera.current = true
 	camera.fov = 78.0
 	add_child(camera)
-	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
+		Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
 
 
 func _physics_process(delta: float) -> void:
@@ -77,19 +77,29 @@ func _physics_process(delta: float) -> void:
 	focused_element_changed.emit(element_observation)
 
 
-func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventMouseMotion:
-		yaw -= event.relative.x * MOUSE_SENSITIVITY
-		pitch = clamp(pitch - event.relative.y * MOUSE_SENSITIVITY, -1.2, 0.8)
-		rotation.y = yaw
-		camera.rotation.x = pitch
-	if event is InputEventMouseButton and event.pressed:
-		if event.button_index == MOUSE_BUTTON_LEFT:
-			mine_button_pressed()
-		if event.button_index == MOUSE_BUTTON_RIGHT:
-			place_button_pressed()
-	if event is InputEventKey and event.pressed:
-		_select_quickbar_from_key(event.keycode)
+	func _unhandled_input(event: InputEvent) -> void:
+		if event is InputEventMouseMotion and Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED:
+			yaw -= event.relative.x * MOUSE_SENSITIVITY
+			pitch = clamp(pitch - event.relative.y * MOUSE_SENSITIVITY, -1.2, 0.8)
+			rotation.y = yaw
+			camera.rotation.x = pitch
+			
+		if event is InputEventMouseButton and event.pressed:
+			if event.button_index == MOUSE_BUTTON_LEFT:
+				if Input.get_mouse_mode() == Input.MOUSE_MODE_VISIBLE:
+					Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+				else:
+					mine_button_pressed()
+			if event.button_index == MOUSE_BUTTON_RIGHT:
+				place_button_pressed()
+				
+		if event is InputEventKey and event.pressed:
+			if event.keycode == KEY_ESCAPE:
+				if Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED:
+					Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
+				else:
+					Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+			_select_quickbar_from_key(event.keycode)
 
 
 func _select_quickbar_from_key(keycode: int) -> void:

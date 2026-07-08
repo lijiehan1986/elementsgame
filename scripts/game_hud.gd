@@ -4,19 +4,19 @@ class_name GameHUD
 const LevelCatalogScript := preload("res://scripts/level_catalog.gd")
 
 # UI UX Pro Max: Claymorphism + vibrant block-based educational game HUD.
-const COLOR_PRIMARY := Color("#4F46E5")
-const COLOR_PRIMARY_DARK := Color("#312E81")
-const COLOR_SURFACE := Color("#F8FAFF")
-const COLOR_SURFACE_SOFT := Color("#EEF2FF")
-const COLOR_BORDER := Color("#C7D2FE")
-const COLOR_PANEL_HEADER := Color("#E0E7FF")
-const COLOR_PANEL_SHADOW := Color(0.05, 0.08, 0.18, 0.24)
-const COLOR_ACCENT := Color("#EA580C")
-const COLOR_REWARD := Color("#FACC15")
-const COLOR_SUCCESS := Color("#16A34A")
-const COLOR_DANGER := Color("#DC2626")
-const COLOR_TEXT := Color("#1E1B4B")
-const COLOR_MUTED_TEXT := Color("#475569")
+	const COLOR_PRIMARY := Color("#4F46E5")
+	const COLOR_PRIMARY_DARK := Color("#1A1A2E")
+	const COLOR_SURFACE := Color(0.1, 0.12, 0.18, 0.85) # Semi-transparent dark
+	const COLOR_SURFACE_SOFT := Color(0.15, 0.18, 0.25, 0.9)
+	const COLOR_BORDER := Color(0.4, 0.8, 1.0, 0.6) # Cyber blue
+	const COLOR_PANEL_HEADER := Color(0.2, 0.3, 0.5, 0.8)
+	const COLOR_PANEL_SHADOW := Color(0, 0, 0, 0.5)
+	const COLOR_ACCENT := Color("#00F2FF") # Neon cyan
+	const COLOR_REWARD := Color("#FFD700")
+	const COLOR_SUCCESS := Color("#00FF88")
+	const COLOR_DANGER := Color("#FF4D4D")
+	const COLOR_TEXT := Color("#FFFFFF")
+	const COLOR_MUTED_TEXT := Color("#A0A0C0")
 const MIN_TOUCH_TARGET := 56
 const PANEL_RADIUS := 18
 
@@ -283,20 +283,20 @@ func _make_panel(position: Vector2, size: Vector2, color: Color) -> PanelContain
 	return panel
 
 
-func _apply_panel_style(panel: PanelContainer, color: Color) -> void:
-	var style := StyleBoxFlat.new()
-	style.bg_color = color
-	style.border_color = COLOR_PANEL_HEADER if color == COLOR_SURFACE else color.lightened(0.18)
-	style.set_border_width_all(4 if color == COLOR_SURFACE else 3)
-	style.set_corner_radius_all(PANEL_RADIUS)
-	style.shadow_color = COLOR_PANEL_SHADOW
-	style.shadow_size = 12
-	style.shadow_offset = Vector2(0, 6)
-	style.content_margin_left = 16
-	style.content_margin_top = 14
-	style.content_margin_right = 16
-	style.content_margin_bottom = 14
-	panel.add_theme_stylebox_override("panel", style)
+	func _apply_panel_style(panel: PanelContainer, color: Color) -> void:
+		var style := StyleBoxFlat.new()
+		style.bg_color = color
+		style.border_color = COLOR_BORDER
+		style.set_border_width_all(2)
+		style.set_corner_radius_all(PANEL_RADIUS)
+		style.shadow_color = COLOR_PANEL_SHADOW
+		style.shadow_size = 20
+		style.shadow_offset = Vector2(0, 10)
+		style.content_margin_left = 20
+		style.content_margin_top = 18
+		style.content_margin_right = 20
+		style.content_margin_bottom = 18
+		panel.add_theme_stylebox_override("panel", style)
 
 
 func _make_button(text: String, position: Vector2, size: Vector2, callback: Callable, color: Color) -> Button:
@@ -387,8 +387,12 @@ func _make_label(text: String, font_size: int, color: Color, bold: bool) -> Labe
 	label.text = text
 	label.add_theme_font_size_override("font_size", font_size)
 	label.add_theme_color_override("font_color", color)
+	label.add_theme_constant_override("outline_size", 4 if bold else 2)
+	label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
 	if bold:
-		label.add_theme_color_override("font_shadow_color", Color(1, 1, 1, 0.4))
+		label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.5))
+		label.add_theme_constant_override("shadow_offset_x", 2)
+		label.add_theme_constant_override("shadow_offset_y", 2)
 	return label
 
 
